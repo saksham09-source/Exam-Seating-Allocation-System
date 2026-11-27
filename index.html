@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SeatWise • Secure exam control</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1>SeatWise Pro</h1>
+    <span class="tag">Private · Offline</span>
+    <small>Exam halls, minus the chaos.</small>
+  </div>
+  <nav class="nav-menu">
+    <div class="nav-item active" data-page="dashboard"><span class="icon">📊</span> Overview</div>
+    <div class="nav-item" data-page="students"><span class="icon">👨‍🎓</span> People</div>
+    <div class="nav-item" data-page="rooms"><span class="icon">🏫</span> Spaces</div>
+    <div class="nav-item" data-page="exams"><span class="icon">📝</span> Exams</div>
+    <div class="nav-item" data-page="allocate"><span class="icon">⚡</span> Auto-Seat</div>
+    <div class="nav-item" data-page="plans"><span class="icon">🗺️</span> Floor Maps</div>
+    <div class="nav-item" data-page="search"><span class="icon">🔍</span> Seat Finder</div>
+    <div class="nav-item" data-page="reports"><span class="icon">📈</span> Insights</div>
+    <div class="nav-item" data-page="intelligence"><span class="icon">🧠</span> Quality Lab</div>
+    <div class="nav-item" data-page="liveops"><span class="icon">🎛️</span> Live Desk</div>
+    <div class="nav-item" data-page="command"><span class="icon">🚀</span> Mission Control</div>
+    <div class="nav-item" data-page="radar"><span class="icon">🛰️</span> Hall Radar</div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="offline-pill">🟢 Runs fully offline</div>
+    <button class="btn btn-outline btn-sm no-print" style="width:100%;justify-content:center;margin-bottom:8px;color:#fff;border-color:#fff3" onclick="toggleTheme()">🌗 Light / Dark</button>
+    <div class="no-print" style="display:flex;gap:6px;margin-bottom:8px"><button class="btn btn-outline btn-sm" style="flex:1;color:#fff;border-color:#fff3" onclick="backupDB()">⬇ Backup</button><label class="btn btn-outline btn-sm" style="flex:1;color:#fff;border-color:#fff3;justify-content:center">⬆ Restore<input type="file" accept=".json" hidden onchange="restoreDB(event)"></label></div>
+    <div style="margin-bottom:6px"><span class="kbd">Ctrl</span> <span class="kbd">K</span> quick jump</div>
+    Made for calm exam days
+  </div>
+</aside>
+
+<main class="main">
+  <button class="menu-toggle no-print" onclick="toggleSidebar()">☰ Menu</button>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header"><h2>Overview</h2></div>
+    <div class="hero"><div><span class="hero-eyebrow" id="hero-hi">Hello</span><h1>Your exam hall,<br><em>finally under control.</em></h1><p>Seat thousands of students, catch risky neighbours and run exam day, all from your browser.</p><div class="chips"><span>⚡ Instant seating</span><span>🛡️ Cheat-risk radar</span><span>🔒 No login, no cloud</span><span>🎙️ Voice announcements</span></div></div></div>
+    <div class="stats-grid" id="stats-grid"></div>
+    <div class="card">
+      <h3>What this does</h3>
+      <p style="color:var(--text-muted);line-height:1.7;font-size:.9rem;">
+        Manual seating is slow and error-prone. This system manages students, rooms (with proper rows & columns), exams, 
+        applies smart allocation rules (including same-course separation), detects time conflicts, 
+        generates visual seating maps, and provides searchable + printable plans — all offline in your browser.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Latest seat plans</h3>
+      <div id="recent-allocations"></div>
+    </div>
+  </div>
+
+  <!-- STUDENTS -->
+  <div class="page" id="page-students">
+    <div class="page-header">
+      <h2>People</h2>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="openImportModal()">📥 Bulk import</button>
+        <button class="btn btn-primary" onclick="openStudentModal()">+ New person</button>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="student-search" placeholder="Search by name, roll or course…" oninput="renderStudents()">
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Roll No</th><th>Name</th><th>Course</th><th>Year</th><th>Actions</th></tr></thead>
+          <tbody id="students-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOMS -->
+  <div class="page" id="page-rooms">
+    <div class="page-header">
+      <h2>Spaces</h2>
+      <button class="btn btn-primary" onclick="openRoomModal()">+ New space</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Code</th><th>Name</th><th>Building</th><th>Rows</th><th>Cols</th><th>Capacity</th><th>Actions</th></tr></thead>
+          <tbody id="rooms-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAMS -->
+  <div class="page" id="page-exams">
+    <div class="page-header">
+      <h2>Exams</h2>
+      <button class="btn btn-primary" onclick="openExamModal()">+ New exam</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Subject</th><th>Date</th><th>Time</th><th>Duration</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="exams-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALLOCATE -->
+  <div class="page" id="page-allocate">
+    <div class="page-header"><h2>⚡ Auto-Seat</h2></div>
+    <div class="card">
+      <h3>Step 1 · Pick the exam</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Exam</label>
+          <select id="alloc-exam"></select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Step 2 · Pick the spaces</h3>
+      <div id="alloc-rooms-list" class="form-grid"></div>
+    </div>
+    <div class="card">
+      <h3>Step 3 · Set the vibe</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Sorting</label>
+          <select id="alloc-sort">
+            <option value="roll">By Roll Number</option>
+            <option value="name">By Name</option>
+            <option value="course">By Course then Roll</option>
+            <option value="random">Random</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Fill Strategy</label>
+          <select id="alloc-strategy">
+            <option value="sequential">Sequential (room by room)</option>
+            <option value="balanced">Balanced (even distribution)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Buffer Seats (%)</label>
+          <input type="number" id="alloc-buffer" value="0" min="0" max="30">
+        </div>
+        <div class="form-group">
+          <label>Same-Course Separation</label>
+          <select id="alloc-separate">
+            <option value="yes">Yes (Smart — recommended)</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:1rem;">
+        <button class="btn btn-success btn-lg" onclick="generateAllocation()">✨ Seat everyone</button>
+      </div>
+      <div id="alloc-result" style="margin-top:1.2rem;"></div>
+    </div>
+  </div>
+
+  <!-- PLANS / MAPS -->
+  <div class="page" id="page-plans">
+    <div class="page-header"><h2>🗺️ Floor Maps</h2></div>
+    <div class="search-bar no-print">
+      <input type="text" id="plan-search" placeholder="Highlight student by name or roll..." oninput="filterPlan()">
+      <select id="plan-exam-filter" onchange="renderPlans()">
+        <option value="">All Exams</option>
+      </select>
+    </div>
+    <div id="plans-container"></div>
+  </div>
+
+  <!-- FIND SEAT -->
+  <div class="page" id="page-search">
+    <div class="page-header"><h2>🔍 Where do I sit?</h2></div>
+    <div class="card">
+      <p style="color:var(--text-muted);margin-bottom:1rem;font-size:.9rem;">Type a roll number and see the room, row and seat for every exam in a blink.</p>
+      <div class="search-bar">
+        <input type="text" id="find-roll" placeholder="Enter Roll Number..." style="max-width:320px;">
+        <button class="btn btn-primary" onclick="findSeat()">Show my seat</button>
+      </div>
+      <div id="find-result"></div>
+    </div>
+  </div>
+
+  <!-- SEATING INTELLIGENCE -->
+  <div class="page" id="page-intelligence">
+    <div class="page-header"><h2>🧠 Quality Lab</h2><button class="btn btn-outline no-print" onclick="renderIntelligence()">↻ Refresh Analysis</button></div>
+    <div class="unique-banner"><strong>Plan health check</strong>See how full rooms are, who sits near whom and what changed recently.</div>
+    <div id="intel-summary" class="stats-grid"></div>
+    <div class="card"><h3>How good is this plan?</h3><div id="intel-insights"></div></div>
+    <div class="card"><h3>How full is each space</h3><div id="intel-rooms"></div></div>
+    <div class="card"><h3>Time machine</h3><p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1rem">Each new allocation stores the previous version for that exam. Restore the previous seating plan if you need to undo a change.</p><div id="intel-history"></div></div>
+  </div>
+
+
+
+  <!-- EXAM LIVEOPS: live invigilation desk -->
+  <div class="page" id="page-liveops">
+    <div class="page-header"><h2>🎛️ Live Desk</h2><button class="btn btn-outline no-print" onclick="renderLiveOps()">↻ Refresh</button></div>
+    <div class="unique-banner"><strong>Your exam day cockpit</strong>Mark attendance, find anyone fast and log incidents, all on one screen.</div>
+    <div class="card"><h3>Choose Exam</h3><div class="form-grid"><div class="form-group"><label>Exam</label><select id="live-exam" onchange="renderLiveOps()"></select></div><div class="form-group"><label>Search Student</label><input id="live-search" placeholder="Name or roll number" oninput="renderLiveOpsTable()"></div></div></div>
+    <div id="live-stats" class="stats-grid"></div>
+    <div class="card"><div class="page-header"><h3>Attendance Control</h3><div class="no-print" style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="markAllAttendance('present')">✓ Mark all present</button><button class="btn btn-outline btn-sm" onclick="resetAttendance()">↺ Reset attendance</button><button class="btn btn-success btn-sm" onclick="exportAttendanceCSV()">⬇ Export CSV</button></div></div><div id="live-attendance-table"></div></div>
+    <div class="card"><h3>📍 Quick Seat Finder</h3><div class="search-bar"><input id="live-roll-lookup" placeholder="Enter roll number"><button class="btn btn-primary" onclick="liveSeatLookup()">Locate</button></div><div id="live-seat-result"></div></div>
+    <div class="card"><h3>🗒️ Exam Incident Log</h3><div class="form-grid"><div class="form-group"><label>Category</label><select id="incident-type"><option>Late Arrival</option><option>Seat Change</option><option>Paper / Material Issue</option><option>Technical Issue</option><option>Other</option></select></div><div class="form-group"><label>Student Roll (optional)</label><input id="incident-roll" placeholder="Roll number"></div></div><div class="form-group"><label>Note</label><textarea id="incident-note" rows="2" placeholder="Write a short neutral incident note"></textarea></div><button class="btn btn-primary" onclick="addIncident()">+ Add Log Entry</button><div id="incident-list" style="margin-top:1rem"></div></div>
+  </div>
+
+  <!-- EXAM COMMAND CENTER -->
+  <div class="page" id="page-command">
+    <div class="page-header"><h2>🚀 Mission Control</h2><button class="btn btn-outline no-print" onclick="renderCommandCenter()">↻ Refresh</button></div>
+    <div class="unique-banner"><strong>Rehearse the day before it happens</strong>Test what-if scenarios, audit fairness and get ready. Nothing is saved until you apply a recovery.</div>
+    <div id="cc-readiness" class="stats-grid"></div>
+    <div class="card"><h3>🧪 What-If Disruption Simulator</h3><p class="muted" style="margin-bottom:1rem">Temporarily mark a room unavailable and estimate the least disruptive recovery. Existing students in unaffected rooms stay in their seats.</p><div class="form-grid"><div class="form-group"><label>Exam</label><select id="cc-exam" onchange="renderCommandCenter()"></select></div><div class="form-group"><label>Unavailable room</label><select id="cc-outage-room"></select></div></div><div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem"><button class="btn btn-primary" onclick="simulateOutage()">Run Simulation</button><button class="btn btn-success" id="cc-apply-btn" onclick="applyOutageRecovery()" disabled>Apply Recovery</button></div><div id="cc-sim-result" style="margin-top:1rem"></div></div>
+    <div class="card"><h3>🧩 ExamTwin — Interactive Room Preview</h3><p class="muted" style="margin-bottom:1rem">Select a room to inspect the saved layout. Click any seat to toggle a temporary blocked-seat overlay for scenario planning.</p><div class="form-grid"><div class="form-group"><label>Room</label><select id="cc-twin-room" onchange="renderTwin()"></select></div></div><div id="cc-twin-legend" class="twin-legend"><span><i class="twin-dot allocated"></i> Allocated</span><span><i class="twin-dot empty"></i> Empty</span><span><i class="twin-dot blocked"></i> Blocked (simulation)</span></div><div id="cc-twin-map"></div><div id="cc-twin-detail" class="alert alert-info" style="margin-top:1rem">Click a seat to inspect its position and occupant.</div></div>
+    <div class="card"><h3>🛡️ Fairness & Allocation Audit</h3><div id="cc-audit"></div></div>
+    <div class="card"><h3>📋 Exam Readiness Checklist</h3><div id="cc-checklist"></div></div>
+  </div>
+
+
+  <!-- HALL RADAR -->
+  <div class="page" id="page-radar">
+    <div class="page-header"><h2>🛰️ Hall Radar</h2><button class="btn btn-outline no-print" onclick="openPalette()">⌘ Quick Jump <span class="muted">Ctrl+K</span></button></div>
+    <div class="unique-banner"><strong>Spot risk. Fix it. Run the clock.</strong>Each seat is scored by how many classmates from the same course sit around it. Heal the hot spots in one tap, then run the live clock with voice announcements.</div>
+    <div class="card"><h3>🔥 Cheat-Risk Heatmap</h3>
+      <div class="form-grid"><div class="form-group"><label>Exam</label><select id="rd-exam" onchange="renderRadar()"></select></div><div class="form-group"><label>Room</label><select id="rd-room" onchange="renderRadarMap()"></select></div></div>
+      <div id="rd-stats" class="audit-grid" style="margin:.8rem 0"></div>
+      <button class="btn btn-success no-print" onclick="healRoom()">🩹 Heal Hot Spots (auto-swap)</button> <span class="muted">Undo anytime from Seating Intelligence → History.</span>
+      <div class="twin-legend"><span><i class="twin-dot" style="background:#bbf7d0"></i> Safe</span><span><i class="twin-dot" style="background:#fde68a"></i> Watch</span><span><i class="twin-dot" style="background:#fdba74"></i> Risky</span><span><i class="twin-dot" style="background:#f87171"></i> Hot</span></div>
+      <div id="rd-map"></div></div>
+    <div class="card"><h3>⏱️ Hall Clock & Announcer</h3>
+      <div id="rd-clock-wrap"><span class="rd-clock" id="rd-clock">--:--:--</span><span class="rd-phase" id="rd-phase">—</span></div>
+      <p class="muted" id="rd-clock-sub" style="margin:.6rem 0"></p>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap" class="no-print"><button class="btn btn-outline btn-sm" onclick="announce('en')">🔊 Entry open</button><button class="btn btn-outline btn-sm" onclick="announce('start')">🔊 Exam starts</button><button class="btn btn-outline btn-sm" onclick="announce('15')">🔊 15 minutes left</button><button class="btn btn-outline btn-sm" onclick="announce('stop')">🔊 Pens down</button></div></div>
+  </div>
+
+  <!-- REPORTS -->
+  <div class="page" id="page-reports">
+    <div class="page-header"><h2>📈 Insights</h2></div>
+    <div class="card"><h3>Summary</h3><div id="report-summary"></div></div>
+    <div class="card"><h3>Room Utilization</h3><div id="report-utilization"></div></div>
+    <div class="card"><h3>Unallocated Students</h3><div id="report-unallocated"></div></div>
+  </div>
+</main>
+
+<!-- STUDENT MODAL -->
+<div class="modal-overlay" id="student-modal">
+  <div class="modal">
+    <h3 id="student-modal-title">Add Student</h3>
+    <input type="hidden" id="student-id">
+    <div class="form-grid">
+      <div class="form-group"><label>Roll Number *</label><input type="text" id="student-roll"></div>
+      <div class="form-group"><label>Full Name *</label><input type="text" id="student-name"></div>
+      <div class="form-group"><label>Course *</label><input type="text" id="student-course" placeholder="e.g. B.Tech CSE"></div>
+      <div class="form-group">
+        <label>Year</label>
+        <select id="student-year">
+          <option value="1">1st Year</option>
+          <option value="2">2nd Year</option>
+          <option value="3">3rd Year</option>
+          <option value="4">4th Year</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('student-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStudent()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROOM MODAL -->
+<div class="modal-overlay" id="room-modal">
+  <div class="modal">
+    <h3 id="room-modal-title">Add Room</h3>
+    <input type="hidden" id="room-id">
+    <div class="form-grid">
+      <div class="form-group"><label>Room Code *</label><input type="text" id="room-code" placeholder="e.g. LH-101"></div>
+      <div class="form-group"><label>Room Name *</label><input type="text" id="room-name" placeholder="e.g. Lecture Hall A"></div>
+      <div class="form-group"><label>Building</label><input type="text" id="room-building" placeholder="e.g. Block 32"></div>
+      <div class="form-group"><label>Rows *</label><input type="number" id="room-rows" min="1" max="30" value="5"></div>
+      <div class="form-group"><label>Columns (seats/row) *</label><input type="number" id="room-cols" min="1" max="20" value="8"></div>
+    </div>
+    <p style="font-size:.8rem;color:var(--text-muted);margin-top:.3rem;">Capacity = Rows × Columns (auto)</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('room-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRoom()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXAM MODAL -->
+<div class="modal-overlay" id="exam-modal">
+  <div class="modal">
+    <h3 id="exam-modal-title">Add Exam</h3>
+    <input type="hidden" id="exam-id">
+    <div class="form-grid">
+      <div class="form-group"><label>Subject *</label><input type="text" id="exam-subject"></div>
+      <div class="form-group"><label>Date *</label><input type="date" id="exam-date"></div>
+      <div class="form-group"><label>Start Time *</label><input type="time" id="exam-time"></div>
+      <div class="form-group"><label>Duration (min)</label><input type="number" id="exam-duration" value="180" min="30"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('exam-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExam()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal" style="max-width:620px;">
+    <h3>📥 Import Students</h3>
+    <div class="alert alert-info">
+      <strong>How:</strong> Create Google Form (Roll, Name, Course, Year) → Responses Sheet → Download CSV or paste data below.
+    </div>
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label>Upload CSV</label>
+      <input type="file" id="csv-file" accept=".csv,text/csv" onchange="handleCSVFile(event)">
+    </div>
+    <div class="form-group">
+      <label>Or Paste (one student per line)</label>
+      <textarea id="import-paste" rows="7" placeholder="Roll, Name, Course, Year&#10;CSE21001, Aarav Sharma, B.Tech CSE, 3"></textarea>
+    </div>
+    <label style="font-size:.85rem;display:flex;align-items:center;gap:6px;margin-top:.6rem;">
+      <input type="checkbox" id="import-skip-duplicates" checked> Skip existing roll numbers
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('import-modal')">Cancel</button>
+      <button class="btn btn-success" onclick="importStudents()">Import</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="script.js"></script>
+</body>
+</html>
